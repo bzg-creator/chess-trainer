@@ -1,0 +1,6 @@
+node_modules/
+dist/
+var/
+e2e-artifacts/
+public/engine/
+*.tsbuildinfo
