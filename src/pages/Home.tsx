@@ -3,6 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, trainHref } from '../lib/api.ts';
 import { CATEGORIES, type LessonSummary, type ProgressState } from '../shared/types.ts';
 import HeroStage from '../scene/HeroStage.tsx';
+import { SiteNav } from '../components/Shell.tsx';
+import { useAuth } from '../lib/auth.tsx';
 
 export default function Home() {
   const { search } = useLocation();
@@ -11,13 +13,19 @@ export default function Home() {
   const capture = params.get('capture');
   const [progress, setProgress] = useState<ProgressState | null>(null);
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
+  const { user, ready } = useAuth();
 
   useEffect(() => {
     if (capture) return;
     document.title = 'Шахматный тренер';
-    api.progress().then(setProgress).catch(() => setProgress(null));
     api.lessons().then(setLessons).catch(() => setLessons([]));
   }, [capture]);
+
+  // Прогресс аккаунта или гостя: перечитываем, когда посетитель вошел или вышел.
+  useEffect(() => {
+    if (capture || !ready) return;
+    api.progress().then(setProgress).catch(() => setProgress(null));
+  }, [capture, ready, user?.publicId]);
 
   if (capture === 'wide' || capture === 'narrow') {
     return <HeroStage mode="capture" framing={capture} />;
@@ -36,6 +44,7 @@ export default function Home() {
           <img src="/pieces/wN.svg" alt="" width="22" height="22" />
           Шахматный тренер
         </span>
+        <SiteNav />
       </header>
       <main className="home__main">
         <section className="home__intro" aria-labelledby="home-title">

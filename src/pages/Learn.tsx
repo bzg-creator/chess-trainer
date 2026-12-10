@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Catalog from '../components/Catalog.tsx';
 import Trainer from '../components/Trainer.tsx';
+import { SiteNav } from '../components/Shell.tsx';
 import { api } from '../lib/api.ts';
+import { useAuth } from '../lib/auth.tsx';
 import { CATEGORIES, type Category, type Lesson, type LessonSummary, type ProgressState } from '../shared/types.ts';
 
 export default function Learn() {
@@ -14,11 +16,17 @@ export default function Learn() {
   const [progress, setProgress] = useState<ProgressState>({ last: null, lines: [] });
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const { user, ready } = useAuth();
 
   useEffect(() => {
     api.lessons().then(setLessons).catch(() => setError('Сервер недоступен. Запустите npm run dev.'));
-    api.progress().then(setProgress).catch(() => {});
   }, []);
+
+  // Прогресс аккаунта (сервер) или гостя (этот браузер); перечитываем после входа и выхода.
+  useEffect(() => {
+    if (!ready) return;
+    api.progress().then(setProgress).catch(() => {});
+  }, [ready, user?.publicId]);
 
   useEffect(() => {
     if (!slug) {
@@ -62,6 +70,8 @@ export default function Learn() {
           <img src="/pieces/wN.svg" alt="" width="22" height="22" />
           <span>Шахматный тренер</span>
         </Link>
+        <div className="topbar__right">
+        <SiteNav />
         <button
           type="button"
           className="btn btn--ghost topbar__catalog"
@@ -72,6 +82,7 @@ export default function Learn() {
         >
           Каталог
         </button>
+        </div>
       </header>
 
       <aside id="catalog" className={`catalog ${drawer ? 'is-open' : ''}`} aria-label="Каталог дебютов">

@@ -7,7 +7,12 @@ export default defineConfig({
   server: {
     port: 5190,
     strictPort: true,
-    proxy: { '/api': 'http://localhost:5191' },
+    // Vite проксирует API и Socket.IO на Express: для браузера это один сайт, cookie общие.
+    proxy: {
+      // changeOrigin: false — сервер видит Host: localhost:5190, как у браузера; на этом держится проверка Origin.
+      '/api': { target: 'http://localhost:5191', changeOrigin: false },
+      '/socket.io': { target: 'http://localhost:5191', ws: true, changeOrigin: false },
+    },
   },
   build: {
     chunkSizeWarningLimit: 900,

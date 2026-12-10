@@ -135,11 +135,10 @@ test('сицилианская: бот начинает белыми, учени
   expect(['Nf3', 'c3', 'Nc3']).toContain((await historySans(page))[2]);
 });
 
-test('Train Now продолжает последний урок', async ({ page }) => {
-  const saved = page.waitForResponse((r) => r.url().includes('/api/progress/last') && r.ok());
+test('Train Now продолжает последний урок (гость: прогресс в этом браузере)', async ({ page }) => {
   await page.goto('/learn/sicilian?tab=theory');
   await expect(page.getByRole('heading', { name: 'Сицилианская защита' })).toBeVisible();
-  await saved;
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ct_guest_progress') ?? '')).toContain('sicilian');
   await page.goto('/');
   await expect(page.getByTestId('train-caption')).toHaveText('Продолжить: Сицилианская защита');
   await page.getByTestId('train-now').click();
@@ -176,7 +175,7 @@ test('сбой WebGL: статичный кадр', async ({ page }) => {
   await expect(page.getByTestId('train-now')).toBeVisible();
 });
 
-test('прогресс сохраняется после перезапуска сервера', async ({ page }) => {
+test('прогресс аккаунта и сессия сохраняются после перезапуска сервера', async ({ page }) => {
   const port = 5195;
   const env = { ...process.env, API_PORT: String(port), CHESS_DB: 'var/e2e-restart.db' };
   const fresh = { ...env, CHESS_DB_RESET: '1' };
@@ -190,6 +189,11 @@ test('прогресс сохраняется после перезапуска 
   const base = `http://localhost:${port}`;
 
   let server = await start(fresh);
+  // аккаунт: cookie сессии попадает в контекст браузера, страница открывается уже вошедшей
+  const reg = await page.request.post(`${base}/api/auth/register`, {
+    data: { email: 'restart@example.test', password: 'restart-pass-1', nickname: 'Рестарт' },
+  });
+  expect(reg.status()).toBe(201);
   await page.goto(`${base}/learn/italian?tab=training`);
   await page.getByTestId('mode-line').click();
   await page.getByTestId('line-select').selectOption('two-knights-d3');
@@ -206,6 +210,7 @@ test('прогресс сохраняется после перезапуска 
   server = await start(env);
   try {
     await page.goto(base);
+    await expect(page.getByTestId('nav-profile')).toContainText('Рестарт');
     await expect(page.getByTestId('train-caption')).toHaveText('Продолжить: Итальянская партия');
     await page.goto(`${base}/learn?group=openings`);
     await expect(page.locator('.card', { hasText: 'Итальянская партия' })).toContainText('пройдено 1');

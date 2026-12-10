@@ -25,6 +25,14 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 180_000,
-    env: { API_PORT: String(PORT), CHESS_DB: 'var/e2e.db', CHESS_DB_RESET: '1' },
+    // LICHESS_URL на закрытый порт: e2e не ходят в интернет и проверяют сайт при недоступном Lichess.
+    env: {
+      API_PORT: String(PORT),
+      CHESS_DB: 'var/e2e.db',
+      CHESS_DB_RESET: '1',
+      LICHESS_URL: 'http://127.0.0.1:9',
+      LICHESS_TIMEOUT_MS: '2000',
+      REGISTER_LIMIT_IP: '200',
+    },
   },
 });
